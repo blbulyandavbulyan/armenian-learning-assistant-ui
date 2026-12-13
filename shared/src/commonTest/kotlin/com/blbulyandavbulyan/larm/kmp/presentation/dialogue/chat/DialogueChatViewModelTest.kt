@@ -147,6 +147,7 @@ class DialogueChatViewModelTest {
     }
 
     @Test
+    @Suppress("TooGenericExceptionThrown")
     fun `retryDialogue - when generation fails again - restores Error state and notifies globalErrorManager`() = runTest {
         // Arrange
         val prompt = "test prompt"
