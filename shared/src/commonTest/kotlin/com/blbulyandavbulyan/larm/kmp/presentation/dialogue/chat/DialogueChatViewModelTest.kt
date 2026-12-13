@@ -102,16 +102,12 @@ class DialogueChatViewModelTest {
 
     @Test
     fun `generateDialogue - when repository throws exception - emits Error item instead of removing Loading`() = runTest {
-        // Arrange
         val prompt = "test prompt"
-        val exception = RuntimeException("Network Error")
-        everySuspend { mockRepository.generateDialogue(any(), any()) } throws exception
+        everySuspend { mockRepository.generateDialogue(any(), any()) } throws RuntimeException("Network Error")
 
-        // Act
         viewModel.generateDialogue(prompt)
         runCurrent()
 
-        // Assert
         val items = viewModel.conversation.value
         items.size shouldBe 2 // UserMessage and Error
         items[0].shouldBeInstanceOf<ConversationItem.UserMessage>().text shouldBe prompt
@@ -124,8 +120,7 @@ class DialogueChatViewModelTest {
     fun `retryDialogue - when called with valid error id - replaces Error with Loading and retries`() = runTest {
         // Arrange
         val prompt = "test prompt"
-        val exception = RuntimeException("Network Error")
-        everySuspend { mockRepository.generateDialogue(any(), any()) } throws exception
+        everySuspend { mockRepository.generateDialogue(any(), any()) } throws RuntimeException("Network Error")
 
         viewModel.generateDialogue(prompt)
         runCurrent()
@@ -152,22 +147,21 @@ class DialogueChatViewModelTest {
     }
 
     @Test
+    @Suppress("TooGenericExceptionThrown")
     fun `retryDialogue - when generation fails again - restores Error state and notifies globalErrorManager`() = runTest {
         // Arrange
         val prompt = "test prompt"
-        val exception1 = RuntimeException("Network Error 1")
-        everySuspend { mockRepository.generateDialogue(any(), any()) } throws exception1
+        everySuspend { mockRepository.generateDialogue(any(), any()) } throws RuntimeException("Network Error 1")
 
         viewModel.generateDialogue(prompt)
         runCurrent()
 
         val initialErrorItem = viewModel.conversation.value.last() as ConversationItem.Error
 
-        val exception2 = RuntimeException("Network Error 2")
         val retryDeferred = CompletableDeferred<Unit>()
         everySuspend { mockRepository.generateDialogue(prompt, any()) } calls {
             retryDeferred.await()
-            throw exception2
+            throw RuntimeException("Network Error 2")
         }
 
         // Act
@@ -200,8 +194,7 @@ class DialogueChatViewModelTest {
     fun `retryDialogue - when called with unknown id - leaves conversation state unaffected`() = runTest {
         // Arrange
         val prompt = "test prompt"
-        val exception = RuntimeException("Network Error")
-        everySuspend { mockRepository.generateDialogue(any(), any()) } throws exception
+        everySuspend { mockRepository.generateDialogue(any(), any()) } throws RuntimeException("Network Error")
 
         viewModel.generateDialogue(prompt)
         runCurrent()
